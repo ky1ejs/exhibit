@@ -1,0 +1,26 @@
+{
+  "name": "exhibit",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "generate": "wrangler types --include-runtime=false --strict-vars=false src/worker-env.gen.d.ts && openapi-typescript api/openapi.yaml -o src/api.gen.ts",
+    "check": "scripts/check.sh",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "dead-code": "knip",
+    "smoke": "scripts/smoke-local.sh",
+    "dev": "scripts/dev.sh"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "1.13.0",
+    "@cloudflare/workers-types": "5.20261216.1",
+    "knip": "6.56.2",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3",
+    "vitest": "5.1.2",
+    "wrangler": "4.176.0"
+  }
+}

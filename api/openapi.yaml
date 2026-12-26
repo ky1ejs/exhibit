@@ -1,0 +1,149 @@
+openapi: 3.0.3
+info:
+  title: Exhibit
+  version: 1.0.0
+  description: >-
+    Stores one review capture per upload and serves it at a stable public URL.
+    Anyone who has a URL can read the asset.
+servers:
+  - url: https://exhibit.example.com
+paths:
+  /upload:
+    post:
+      operationId: uploadAsset
+      summary: Store one file.
+      security:
+        - uploadToken: []
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: >-
+                    One PNG, JPEG, WebP, GIF or MP4 of at most 25 MiB
+                    (26214400 bytes).
+      responses:
+        "201":
+          description: The file is stored and readable at `url`.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Asset"
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "429":
+          description: The token's daily limit is spent.
+          headers:
+            Retry-After:
+              description: Seconds until the limits reset at 00:00 UTC.
+              schema: { type: integer }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+  /a/{name}:
+    parameters:
+      - name: name
+        in: path
+        required: true
+        description: The asset's ID and canonical extension.
+        schema:
+          type: string
+          pattern: "^[0-9a-f]{32}\\.(png|jpg|webp|gif|mp4)$"
+    get:
+      operationId: readAsset
+      summary: Read an asset, or one byte range of it.
+      parameters:
+        - name: Range
+          in: header
+          description: One byte range. Several ranges get the whole file.
+          schema: { type: string }
+      responses:
+        "200":
+          description: The stored bytes.
+          content: &media
+            image/png: { schema: { type: string, format: binary } }
+            image/jpeg: { schema: { type: string, format: binary } }
+            image/webp: { schema: { type: string, format: binary } }
+            image/gif: { schema: { type: string, format: binary } }
+            video/mp4: { schema: { type: string, format: binary } }
+        "206":
+          description: The requested range.
+          content: *media
+        "304": { description: The caller's copy is current. }
+        "404": { $ref: "#/components/responses/Error" }
+        "416": { $ref: "#/components/responses/Error" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503": { $ref: "#/components/responses/Error" }
+    head:
+      operationId: headAsset
+      summary: Read an asset's headers.
+      responses:
+        "200": { description: The headers a GET would send. }
+        "304": { description: The caller's copy is current. }
+        "404": { description: No such asset. }
+        "500": { description: Internal failure. }
+        "503": { description: Storage is unavailable. }
+components:
+  securitySchemes:
+    uploadToken:
+      type: http
+      scheme: bearer
+  responses:
+    Error:
+      description: The request failed.
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+  schemas:
+    MediaType:
+      type: string
+      enum: [image/png, image/jpeg, image/webp, image/gif, video/mp4]
+    Asset:
+      type: object
+      required: [url, type, size]
+      properties:
+        url:
+          type: string
+          format: uri
+          example: https://exhibit.example.com/a/87f012c2b4224a9aa614b1a30ad69293.png
+        type: { $ref: "#/components/schemas/MediaType" }
+        size:
+          type: integer
+          description: Stored bytes.
+          example: 184320
+    ErrorCode:
+      type: string
+      enum:
+        - malformed_request
+        - unauthorized
+        - not_found
+        - method_not_allowed
+        - too_large
+        - unsupported_media
+        - range_not_satisfiable
+        - quota_exceeded
+        - storage_unavailable
+        - internal_error
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { $ref: "#/components/schemas/ErrorCode" }
+            message:
+              type: string
+              description: Safe to print. Never holds a token, file name or URL.
