@@ -10,4 +10,5 @@ A small public-read upload service. `README.md` has the API and the commands, `d
 - Fixtures and captures are synthetic, always.
 - Settled choices are in `docs/decisions/`. Read its index and open the records your change touches.
 - Pull request descriptions follow `.github/pull_request_template.md`.
+- Never edit the gate workflows `review-gate.yml` and `pr-events.yml`, or `.github/scripts/review-gate.cjs`; the owner changes them. They decide whether a pull request may merge.
 - A change to a limit, header, error or command changes the document that states it, in the same commit.

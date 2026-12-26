@@ -13,6 +13,7 @@ if [ "$before" != "$(cat src/api.gen.ts src/worker-env.gen.d.ts)" ]; then
 fi
 
 shellcheck scripts/*.sh
+node --test .github/scripts/review-gate.test.cjs
 npm run --silent typecheck
 npm run --silent dead-code
 npm run --silent test

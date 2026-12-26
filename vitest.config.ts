@@ -9,6 +9,8 @@ const fixtures = Object.fromEntries(
 const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
 export default defineConfig({
+  // The review gate's tests in .github/scripts run under node --test instead.
+  test: { include: ["test/**/*.test.ts"] },
   plugins: [
     cloudflareTest({
       // The local environment of wrangler.jsonc: simulated R2 and Durable

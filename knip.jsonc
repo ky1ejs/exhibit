@@ -2,5 +2,7 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   // Knip finds the Worker's entry through wrangler.jsonc and the tests through
   // vitest.config.ts. Unused types in generated code are nobody's to delete.
-  "ignore": ["src/*.gen.ts"]
+  // review-gate.yml calls the gate's exports from inline script, and check.sh
+  // runs its tests: neither is seen here.
+  "ignore": ["src/*.gen.ts", ".github/scripts/review-gate*.cjs"]
 }
